@@ -1,19 +1,21 @@
 import React from 'react';
 import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  StyleSheet,
   ActivityIndicator,
-  Alert
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+
+import PrimaryButton from '../components/PrimaryButton';
+import { colors, radius, shadows, spacing } from '../theme';
 
 interface Conversation {
   id: number;
   title: string;
-  user_id?: string;
+  user_id?: number;
   created_at: string;
   updated_at: string;
   message_count: number;
@@ -34,7 +36,7 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
   currentConversationId,
   onSelectConversation,
   onDeleteConversation,
-  onNewConversation
+  onNewConversation,
 }) => {
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -42,77 +44,62 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
     const diffTime = Math.abs(now.getTime() - date.getTime());
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-    if (diffDays === 1) return 'اليوم';
-    if (diffDays === 2) return 'أمس';
-    if (diffDays <= 7) return` منذ ${diffDays} أيام`;
-    return date.toLocaleDateString('ar-MA');
-  };
+    if (diffDays === 1) {
+      return 'اليوم';
+    }
+    if (diffDays === 2) {
+      return 'أمس';
+    }
+    if (diffDays <= 7) {
+      return `منذ ${diffDays} أيام`;
+    }
 
-  const handleDeleteConversation = (conversationId: number, title: string) => {
-    Alert.alert(
-      'حذف المحادثة',
-     ` هل تريد حذف المحادثة "${title}"؟`,
-      [
-        { text: 'إلغاء', style: 'cancel' },
-        {
-          text: 'حذف',
-          style: 'destructive',
-          onPress: () => onDeleteConversation(conversationId)
-        }
-      ]
-    );
+    return date.toLocaleDateString('ar-MA');
   };
 
   const renderConversationItem = ({ item }: { item: Conversation }) => {
     const isActive = item.id === currentConversationId;
-    
+
     return (
-      <TouchableOpacity
-        style={[styles.conversationItem, isActive && styles.activeConversation]}
+      <Pressable
+        style={({ pressed }) => [
+          styles.conversationItem,
+          isActive ? styles.activeConversation : undefined,
+          pressed ? styles.pressedCard : undefined,
+        ]}
         onPress={() => onSelectConversation(item.id)}
-        onLongPress={() => handleDeleteConversation(item.id, item.title)}
       >
-        <View style={styles.conversationIcon}>
-          <Ionicons 
-            name="chatbubble-outline" 
-            size={16} 
-            color={isActive ? '#66c68a' : '#999'} 
+        <View style={styles.iconWrap}>
+          <Ionicons
+            name="chatbubble-ellipses-outline"
+            size={17}
+            color={isActive ? colors.primary : colors.textMuted}
           />
         </View>
-        
+
         <View style={styles.conversationDetails}>
-          <Text 
-            style={[styles.conversationTitle, isActive && styles.activeTitle]}
-            numberOfLines={1}
-          >
+          <Text numberOfLines={1} style={styles.conversationTitle}>
             {item.title}
           </Text>
-          
+
           <View style={styles.conversationMeta}>
-            <Text style={[styles.messageCount, isActive && styles.activeMeta]}>
-              {item.message_count} رسالة
-            </Text>
-            <Text style={[styles.conversationDate, isActive && styles.activeMeta]}>
-              {formatDate(item.updated_at)}
-            </Text>
+            <Text style={styles.metaText}>{item.message_count} رسالة</Text>
+            <Text style={styles.metaText}>{formatDate(item.updated_at)}</Text>
           </View>
         </View>
-        
-        <TouchableOpacity
-          style={styles.deleteButton}
-          onPress={() => handleDeleteConversation(item.id, item.title)}
-        >
-          <Ionicons name="trash-outline" size={16} color="#ff6b6b" />
-        </TouchableOpacity>
-      </TouchableOpacity>
+
+        <Pressable onPress={() => onDeleteConversation(item.id)} style={styles.deleteButton}>
+          <Ionicons name="trash-outline" size={16} color={colors.danger} />
+        </Pressable>
+      </Pressable>
     );
   };
 
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="small" color="#66c68a" />
-        <Text style={styles.loadingText}>جاري التحميل...</Text>
+        <ActivityIndicator size="small" color={colors.primary} />
+        <Text style={styles.loadingText}>جار التحميل...</Text>
       </View>
     );
   }
@@ -121,23 +108,26 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>المحادثات</Text>
-        <TouchableOpacity onPress={onNewConversation} style={styles.newChatButton}>
-          <Ionicons name="add-outline" size={20} color="#66c68a" />
-        </TouchableOpacity>
+        <View style={styles.headerAction}>
+          <PrimaryButton title="جديد" icon="add-outline" onPress={onNewConversation} />
+        </View>
       </View>
-      
+
       <FlatList
         data={conversations}
         keyExtractor={(item) => item.id.toString()}
         renderItem={renderConversationItem}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="chatbubbles-outline" size={48} color="#ddd" />
-            <Text style={styles.emptyText}>لا توجد محادثات</Text>
-            <TouchableOpacity onPress={onNewConversation} style={styles.startChatButton}>
-              <Text style={styles.startChatText}>ابدأ محادثة جديدة</Text>
-            </TouchableOpacity>
+            <View style={styles.emptyIconWrap}>
+              <Ionicons name="chatbubbles-outline" size={34} color={colors.textSoft} />
+            </View>
+            <Text style={styles.emptyText}>لا توجد محادثات محفوظة حاليا</Text>
+            <View style={styles.emptyButton}>
+              <PrimaryButton title="ابدأ محادثة" onPress={onNewConversation} />
+            </View>
           </View>
         }
       />
@@ -148,110 +138,113 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa'
+    backgroundColor: colors.background,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: '#e9ecef',
-    backgroundColor: 'white'
+    borderBottomColor: colors.border,
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#212529'
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: '800',
+    marginBottom: spacing.sm,
+    textAlign: 'right',
   },
-  newChatButton: {
-    padding: 8,
-    borderRadius: 20,
-    backgroundColor: '#f8f9fa'
+  headerAction: {
+    width: 140,
+    alignSelf: 'flex-end',
+  },
+  listContent: {
+    padding: spacing.md,
   },
   conversationItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
-    marginHorizontal: 8,
-    marginVertical: 2,
-    borderRadius: 8,
-    backgroundColor: 'white'
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: '#E4D3C2',
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+    ...shadows.soft,
   },
   activeConversation: {
-    backgroundColor: '#e8f5e8',
-    borderLeftWidth: 3,
-    borderLeftColor: '#66c68a'
+    backgroundColor: '#F9EBDD',
+    borderColor: '#D9B38E',
   },
-  conversationIcon: {
-    marginRight: 12,
-    padding: 8,
-    borderRadius: 16,
-    backgroundColor: '#f8f9fa'
+  pressedCard: {
+    opacity: 0.92,
+    transform: [{ scale: 0.985 }],
+  },
+  iconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 14,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
   },
   conversationDetails: {
     flex: 1,
-    marginRight: 8
+    marginRight: spacing.sm,
   },
   conversationTitle: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#495057',
-    marginBottom: 4
-  },
-  activeTitle: {
-    color: '#66c68a',
-    fontWeight: '600'
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'right',
+    marginBottom: 4,
   },
   conversationMeta: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center'
   },
-  messageCount: {
+  metaText: {
+    color: colors.textMuted,
     fontSize: 12,
-    color: '#6c757d'
-  },
-  conversationDate: {
-    fontSize: 11,
-    color: '#adb5bd'
-  },
-  activeMeta: {
-    color: '#66c68a'
   },
   deleteButton: {
-    padding: 4
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: '#FEF2F2',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   loadingContainer: {
     flex: 1,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center'
   },
   loadingText: {
-    marginTop: 8,
-    color: '#6c757d',
-    fontSize: 14
+    marginTop: spacing.sm,
+    color: colors.textMuted,
+    fontSize: 14,
   },
   emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: 60
+    justifyContent: 'center',
+    paddingTop: spacing.xxl,
+  },
+  emptyIconWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 24,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
   },
   emptyText: {
-    fontSize: 16,
-    color: '#adb5bd',
-    marginTop: 12,
-    marginBottom: 20
+    color: colors.textMuted,
+    fontSize: 15,
+    marginBottom: spacing.lg,
   },
-  startChatButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: '#66c68a',
-    borderRadius: 20
+  emptyButton: {
+    width: 180,
   },
-  startChatText: {
-    color: 'white',
-    fontWeight: '500'
-  }
 });

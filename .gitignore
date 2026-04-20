@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Secrets and local config
+.env
+chatbot_darija_backend/.env
+
+# Virtual environments
+env/
+.venv/
+chatbot_darija_backend/env/
+
+# Local data
+chatbot_darija_backend/chatbot_darija.db
+chatbot_darija_backend/app/data/*.mp3
+chatbot_darija_backend/app/data/*.wav
+chatbot_darija_backend/app/data/*_converted.wav

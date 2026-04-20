@@ -15,11 +15,9 @@ Je comprends le français, l'anglais et un peu l'arabe. Pose-moi ta question !
 """
 
 def get_nlp_response(message: str) -> str:
+    """Fonction de fallback simple - transformers désactivé"""
     if not message.strip():
         return "Je n'ai pas compris votre question."
-
-    try:
-        result = qa_pipeline(question=message, context=default_context)
-        return result['answer'] if result['answer'].strip() else "Je ne sais pas encore répondre à cela."
-    except Exception as e:
-        return f"Erreur NLP : {str(e)}"
+    
+    # Retourner un message simple
+    return f"Vous avez dit: {message}"

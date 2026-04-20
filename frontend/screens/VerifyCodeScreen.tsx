@@ -1,50 +1,100 @@
-import React, { useState } from "react";
-import { View, Text, TextInput, Button, Alert, StyleSheet } from "react-native";
+import React, { useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
-interface Props { navigation: any; route: any; }
+import AuthScreenShell from '../components/AuthScreenShell';
+import FormField from '../components/FormField';
+import PrimaryButton from '../components/PrimaryButton';
+import { API_ROUTES, getNetworkErrorMessage } from '../config/api';
+import { useAppPreferences } from '../contexts/AppPreferencesContext';
+import { colors, darkColors, radius, spacing } from '../theme';
+
+interface Props {
+  navigation: any;
+  route: any;
+}
 
 export default function VerifyCodeScreen({ navigation, route }: Props) {
+  const { isDark, isRTL, t } = useAppPreferences();
+  const palette = isDark ? darkColors : colors;
   const { email } = route.params;
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleVerify = async () => {
     try {
-      const res = await fetch("http://100.89.161.246:8000/auth/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      setLoading(true);
+      const res = await fetch(API_ROUTES.verify, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, code }),
       });
       const data = await res.json();
       if (res.ok) {
-        Alert.alert("نجاح", data.message || "تم التحقق بنجاح");
-        navigation.navigate("Login");
+        Alert.alert(t('success'), data.message || t('verify_success'));
+        navigation.navigate('Login');
       } else {
-        Alert.alert("خطأ", data.detail || "الكود غير صحيح");
+        Alert.alert(t('error'), data.detail || t('verify_invalid_code'));
       }
     } catch (error) {
       console.log(error);
-      Alert.alert("خطأ", "حدث خطأ أثناء التحقق");
+      Alert.alert(t('error'), getNetworkErrorMessage());
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>التحقق من البريد الإلكتروني</Text>
-      <Text style={{ textAlign: 'right', marginBottom: 10 }}>تم إرسال الكود إلى: {email}</Text>
-      <TextInput 
-        placeholder="أدخل الكود" 
-        style={[styles.input, { textAlign: 'right' }]} 
-        value={code} 
-        onChangeText={setCode} 
-        keyboardType="number-pad" 
+    <AuthScreenShell
+      title={t('verify_title')}
+    >
+      <View
+        style={[
+          styles.noticeCard,
+          {
+            backgroundColor: isDark ? '#3A2C22' : '#F9EBDD',
+            borderColor: palette.border,
+          },
+        ]}
+      >
+        <Text style={[styles.noticeLabel, { color: palette.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+          {t('verify_sent_to')}
+        </Text>
+        <Text style={[styles.noticeEmail, { color: palette.text, textAlign: isRTL ? 'right' : 'left' }]}>{email}</Text>
+      </View>
+
+      <FormField
+        label={t('verify_code_label')}
+        icon="shield-checkmark-outline"
+        placeholder={t('verify_code_placeholder')}
+        value={code}
+        onChangeText={setCode}
+        keyboardType="number-pad"
+        editable={!loading}
+        inputStyle={{ textAlign: isRTL ? 'right' : 'left' }}
+        onSubmitEditing={handleVerify}
       />
-      <Button title="تحقق" onPress={handleVerify} />
-    </View>
+
+      <PrimaryButton title={t('verify_confirm')} icon="checkmark-circle-outline" onPress={handleVerify} loading={loading} />
+      <PrimaryButton title={t('back_to_login')} onPress={() => navigation.navigate('Login')} variant="secondary" />
+    </AuthScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, justifyContent: "center" },
-  title: { fontSize: 26, fontWeight: "bold", marginBottom: 25, textAlign: "center", color: "#66c68a" },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 5, padding: 10, marginBottom: 10 }
+  noticeCard: {
+    backgroundColor: '#F9EBDD',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: '#E4D3C2',
+    padding: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  noticeLabel: {
+    fontSize: 13,
+    marginBottom: spacing.xs,
+  },
+  noticeEmail: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
 });
